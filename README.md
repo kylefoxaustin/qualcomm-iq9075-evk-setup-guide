@@ -109,16 +109,20 @@ In this section you'll identify every part and connector. **Do not power on yet*
 
 ### 3.1 What's in the box
 
-Lay everything out. A typical IQ-9075 EVK kit includes:
+Lay everything out. Per Qualcomm's official Quickstart (doc 80-80022-263), the IQ-9075 EVK kit includes:
 
 - the **EVK board** (IQ-9075M SoM already mounted on the mainboard),
-- a **160 W power supply** plus a region-specific **AC adapter/plug**,
+- a **power supply** with a **Type-C-to-barrel-plug adapter** (this is how the 20 V reaches the board's barrel jack),
 - a **65 W fan/heatsink cooler** assembly with mounting hardware,
 - the **NFA765A Wi-Fi/Bluetooth module** plus **RF antenna cables/antennas**,
-- a **USB-C** cable and a **micro-USB** cable,
-- a **mini-DisplayPort-to-DisplayPort (miniDP→DP) adapter**.
+- a **USB Type-C cable** (with a Type-A adapter) and a **micro-USB cable** (with a Type-A adapter),
+- a **mini-DisplayPort-to-DisplayPort (miniDP→DP) cable**,
+- **two mini speakers**,
+- a **PCIe edge-card adapter for NVMe**,
+- a **pick tool** — a small plastic tool for flipping the tiny **DIP switches** (you'll need this in Section 5),
+- a **pin row header** for the low-speed connector.
 
-> **If something's missing:** check the official EVK product brief (linked in [Section 15](#15-useful-links)) for the exact bill of materials for your kit revision, since contents vary slightly by region/SKU.
+> **If something's missing:** check the official Quickstart "Get familiar with the board" page and the EVK product brief (both linked in [Section 15](#15-useful-links)) for the exact bill of materials for your kit revision, since contents vary slightly by region/SKU.
 
 ### 3.2 Attach the cooler — do this first, it is not optional
 
@@ -151,7 +155,7 @@ Sit the board in front of you and **find each of these** before cabling. Exact p
 | **Power barrel jack (20 V from the 160 W PSU)** | Main power. | ⚠️ The board is powered by the barrel jack, **not** USB-C. |
 | **Debug UART (micro-USB)** | Your **serial console** — the text window into the board's boot and login, even with no network or display. | Routed through an onboard USB-to-serial bridge; **115200 baud**. |
 | **USB-C "upgrade"/dual-role port** | The port the host uses to **flash** the board (and to talk ADB). | This is the port that enumerates in **EDL/QDL mode**. |
-| **Boot-mode DIP switches / boot button** | Used to force the board into **EDL mode** (download mode) for flashing. | ⚠️ **The exact switch number differs across board revisions and sources** (you'll see S5-4, S2-8, or "DIP 3" mentioned). **Do not trust a hard-coded number** — follow the official "Set up the device" page for *your* revision, and confirm via the `lsusb` check in Section 5. |
+| **Boot-mode DIP switches / boot button** | Used to force the board into **EDL mode** (download mode) for flashing. | ⚠️ **The exact switch number differs across board revisions and sources** (you'll see S5-4, S2-8, or "DIP 3" mentioned). **Do not trust a hard-coded number** — follow the official "Set up the device" page for *your* revision, and confirm via the `lsusb` check in Section 5. Use the **pick tool** included in the kit to flip these tiny switches. |
 | **2× mini-DisplayPort** (one supports MST) | Local display output. | Use the included **miniDP→DP** adapter. There is **no HDMI**. |
 | **2.5 GbE RJ45 (Ethernet)** | Wired networking — recommended for bring-up. | QCA8081 PHY. |
 
@@ -226,9 +230,26 @@ Inside minicom, if you need to change settings: press `Ctrl-A` then `O`, go to "
 
 ### 4.3 What "alive" means here
 
-You do **not** need to log in to the preinstalled OS or do anything with it. Its only job right now is to prove the silicon, power, cooling, and your serial console all work. Once you've seen it boot, you're ready to flash the OS *you* want.
+At minimum, you don't *need* to do anything with the preinstalled OS — its job right now is to prove the silicon, power, cooling, and your serial console all work. Once you've seen it boot, you're ready to flash the OS *you* want.
 
-> Some units arrive with little or no user OS installed and may sit at a bootloader prompt instead of a full Linux login. That's fine — seeing bootloader text is still proof the board and your console work. Either way, the next section installs a known-good Qualcomm Linux image.
+> If your board boots only to a bootloader prompt rather than a full Linux login, that's still proof the board and console work — just proceed to flashing in Section 5.
+
+### 4.4 (Optional but fun) See AI running before you flash anything — Qdemo
+
+The EVK **ships preinstalled with Qualcomm Linux and a GUI app called "Qdemo"** that runs AI and multimedia samples "with just a few clicks," no host setup required. Running it now is a great way to watch the NPU do real work before you commit to flashing. This maps to Step 2 ("Run sample applications") of Qualcomm's official Quickstart.
+
+**Step 4.4.1 —** Connect a monitor to **DisplayPort0** using the included **miniDP→DP** cable, plus a USB mouse and keyboard. (There is **no HDMI** port — an HDMI monitor needs an adapter that isn't included.)
+
+**Step 4.4.2 —** Power on and let the preinstalled Qualcomm Linux desktop come up, then launch **Qdemo**. The sample apps include:
+
+- **AI:** *ObjectDetection*, *FaceDetection* (uses a Qualcomm AI Hub detection model), *Multistream* (object detection across input streams), *Daisychain Pose* (cascaded detection + classification), *Parallel-AI-Fusion* (detect + classify + pose + segmentation).
+- **Multimedia:** *DashCamera* (two camera sensors at once), *Record live video*, *VideoWall* (concurrent MP4/AVC playback).
+
+**How you know it worked:** a sample runs on the monitor — e.g. boxes drawn around detected objects — proving the **Hexagon NPU** is doing inference. ✅
+
+> **If this didn't work — the Qdemo launcher icon does nothing:** on some Qualcomm Linux releases (e.g. QLI 2.0 RC3) the **GUI launcher icon for Qdemo isn't supported**. The fix is to run it from the device terminal with `sudo` (using the documented "Config#2" option). Follow the official "Run sample applications" page (linked in [Section 15](#15-useful-links)) for the exact command for your release.
+
+> **Note:** running Qdemo is entirely optional. Whether or not you try it, the next section flashes a clean, known-good Qualcomm Linux image so everyone starts the AI toolchain from the same place.
 
 ---
 
@@ -291,7 +312,7 @@ sudo systemctl stop ModemManager
 
 **Step 5.4.1 —** With the board cabled as in Section 3 (both USB cables connected) and powered, trigger EDL using the method for **your board revision**. There are two common ways:
 
-- **The boot-mode switch/button:** set the designated boot DIP switch to the EDL position (⚠️ the exact switch number — S5-4, S2-8, "DIP 3," etc. — **varies by revision**; follow the official "Set up the device" page for your board), then power-cycle.
+- **The boot-mode switch/button:** using the kit's **pick tool**, set the designated boot DIP switch to the EDL position (⚠️ the exact switch number — S5-4, S2-8, "DIP 3," etc. — **varies by revision**; follow the official "Set up the device" page for your board), then power-cycle.
 - **From software, if an OS is running:** reboot the board into EDL with a command (e.g. `reboot edl` from the board's own shell, or `adb reboot edl` from the host if ADB is available).
 
 > **Do not trust any single hard-coded switch number from the internet (including this guide).** Board revisions differ. The **authoritative confirmation** that you're in EDL mode is the `lsusb` check in the next step — trust that, not the switch label.
@@ -693,6 +714,7 @@ The **Genie/QAIRT examples in this guide assume Qualcomm Linux library paths and
 - **Try larger LLMs and longer contexts** now that you understand the export → bundle → deploy loop, watching the memory guidance (12 GB+ / 16 GB+).
 - **Profile and optimize:** use AI Hub profiling and experiment with quantization to push tokens/second.
 - **Explore the QAIRT SDK samples** for ONNX Runtime / TFLite / QNN to integrate models into your own C++/Python apps.
+- **Adopt the Qualcomm Visual Studio Code Extension** (Step 3 of the official Quickstart) — an integrated environment for device setup, coding, debugging, and **flashing binaries** to the IQ-9075. It runs on Ubuntu (or WSL with Ubuntu) and needs extension **v2.0.0 or later**. *Heads-up:* it isn't bundled in the QLI 2.0 RC3 release and is slated for a future release — check the reference guide (linked in [Section 15](#15-useful-links)) for current availability. Once mature, it can replace much of the manual `scp`/`LD_LIBRARY_PATH` dance from Sections 8–9.
 - **Read the official IQ-9075 EVK user guide** end-to-end (Section 15) for peripherals this guide didn't cover (CAN-FD, PCIe/M.2, the IMU, etc.).
 
 ---
@@ -715,6 +737,8 @@ The **Genie/QAIRT examples in this guide assume Qualcomm Linux library paths and
 - **UFS (Universal Flash Storage):** the board's fast onboard storage (128 GB here).
 - **SAIL (Safety Island):** a safety-related image flashed for the IQ-9075/IQ-8275 family.
 - **Qualcomm Linux:** Qualcomm's Yocto-based reference Linux distro; the **primary** OS in this guide. Machine name `qcs9075-iq-9075-evk`.
+- **QLI:** "Qualcomm Linux" release shorthand (you'll see versions like QLI 2.0 RC3 referenced in the docs).
+- **Qdemo:** the GUI sample-app launcher preinstalled on the EVK's Qualcomm Linux, used to run AI/multimedia demos (object detection, pose, multi-camera, etc.) without any host setup.
 - **Yocto:** a framework for building custom embedded Linux distributions.
 - **BSP (Board Support Package):** the low-level software/drivers that make an OS run on specific hardware.
 - **AI Hub:** Qualcomm's cloud service that compiles models for Qualcomm hardware and runs them on real cloud devices. The IQ-9075 cloud device is "IQ9075-AA (100 TOPS) with Qualcomm Linux."
@@ -740,7 +764,15 @@ The **Genie/QAIRT examples in this guide assume Qualcomm Linux library paths and
 - IQ-9075 EVK developer hardware page: https://www.qualcomm.com/developer/hardware/qualcomm-iq-9075-evaluation-kit-evk
 - IQ-9075 EVK Product Brief (kit contents, PDF): https://www.qualcomm.com/content/dam/qcomm-martech/dm-assets/documents/Qualcomm-Dragonwing-IQ-9075-EVK-Brief.pdf
 
-**Official documentation**
+**Official Quickstart — start here (doc 80-80022-263)**
+- IQ-9075 EVK Quickstart (Linux) — landing page: https://docs.qualcomm.com/doc/80-80022-263/topic/iq9-qsg-landing-page.html
+- Quickstart Step 1 — Get familiar with the board: https://docs.qualcomm.com/doc/80-80022-263/topic/iq9-get-started.html
+- Quickstart Step 2 — Run sample applications (Qdemo): https://docs.qualcomm.com/doc/80-80022-263/topic/iq9-run-sample-applications.html
+- Quickstart Step 3 — Develop with the Qualcomm VS Code Extension: https://docs.qualcomm.com/doc/80-80022-263/topic/iq9-develop-an-application.html
+- Qualcomm Visual Studio Code Extension — reference guide: https://docs.qualcomm.com/bundle/publicresource/topics/80-79972-1/quick_start.html
+- IM SDK reference — example applications: https://docs.qualcomm.com/bundle/publicresource/topics/80-80022-55/example-applications.html
+
+**Official documentation (deeper reference)**
 - IQ-9075 EVK user guide (Linux) — introduction: https://docs.qualcomm.com/bundle/publicresource/topics/80-70020-261/iq9-ug-introduction.html
 - IQ-9075 EVK user guide — hardware overview: https://docs.qualcomm.com/doc/80-70020-261/topic/iq9-ug-hw-overview.html
 - Qualcomm Linux Build Guide — Flash software images (QDL, EDL, CDT, UFS, SAIL): https://docs.qualcomm.com/doc/80-80022-254/topic/flash_images.html
