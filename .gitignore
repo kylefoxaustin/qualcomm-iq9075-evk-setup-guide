@@ -1,0 +1,55 @@
+# This repository is documentation-only. The entries below exist so that if you
+# clone it and start downloading SDKs, OS images, or model bundles INTO this
+# folder while following the guide, git will not try to commit those huge,
+# license-restricted, or export-controlled artifacts.
+
+# --- Flashable OS images and firmware (large; often export-controlled) ---
+*.img
+*.bin
+*.elf
+*.mbn
+*.fls
+*.zip
+*.tar
+*.tar.gz
+*.tar.xz
+*.tgz
+images/
+qcs9075-iq-9075-evk*/
+
+# --- Qualcomm tools / SDK installers (login-gated; do not redistribute) ---
+QDL_*/
+qairt/
+QAIRT*/
+*.qik
+
+# --- AI Hub / Genie model bundles and weights (large; some gated) ---
+genie_bundle/
+*.bin.gz
+*.onnx
+*.tflite
+*.context
+*.serialized.bin
+*.gguf
+*.safetensors
+
+# --- Python / conda working dirs you might create while following along ---
+__pycache__/
+*.pyc
+.venv/
+venv/
+env/
+
+# --- Secrets: never commit your AI Hub API token or Qualcomm credentials ---
+*.token
+.qai_hub/
+client.ini
+.env
+
+# --- OS / editor cruft ---
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.vscode/
+.idea/
